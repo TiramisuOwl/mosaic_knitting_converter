@@ -4,35 +4,50 @@ import './App.css';
 import { formatChartData } from './utils/formatChartData';
 
 // Display the parsed pattern as a visual knitting chart
-function PatternChart({ parsedArray, stitchDetails, colorA, colorB }) {
+
+function PatternChart({
+  parsedArray,
+  stitchDetails,
+  colorA,
+  colorB,
+  selectedStitch,
+  setSelectedStitch,
+}) {
   const rows = formatChartData(parsedArray, { stitchDetails });
-  const [selectedStitch, setSelectedStitch] = useState(null);
+
   return (
     <div className="pattern-chart">
       {[...rows].reverse().map((row) => (
         <div key={row.rowNumber} className="chart-row">
-          {row.squares.map((square) => (
-            <button
-              key={square.position}
-              type="button"
-              className={`chart-cell ${
-                selectedStitch?.row === square.row &&
-                selectedStitch?.position === square.position
-                  ? 'selected'
-                  : ''
-              }`}
-              style={{
-                backgroundColor: square.color === 'A' ? colorA : colorB,
-              }}
-              onClick={() => setSelectedStitch(square)}
-              title={`Row ${square.row}, Stitch ${square.position + 1}: ${square.stitch}`}
-              aria-label={`Row ${square.row}, Stitch ${square.position + 1}: ${square.stitch}`}
-              aria-pressed={
-                selectedStitch?.row === square.row &&
-                selectedStitch?.position === square.position
-              }
-            />
-          ))}
+          {[...row.squares].reverse().map((square) => {
+            const isSelected =
+              selectedStitch?.row === square.row &&
+              selectedStitch?.position === square.position;
+
+            const instruction =
+              square.stitch === 'knit'
+                ? 'Knit (k1)'
+                : square.stitch === 'slip'
+                  ? 'Slip (sl1)'
+                  : 'Unknown';
+
+            const details = `Row ${square.row}, Stitch ${square.position + 1}: ${instruction}`;
+
+            return (
+              <button
+                key={square.position}
+                type="button"
+                className={`chart-cell ${isSelected ? 'selected' : ''}`}
+                style={{
+                  backgroundColor: square.color === 'A' ? colorA : colorB,
+                }}
+                onClick={() => setSelectedStitch(square)}
+                data-tooltip={details}
+                aria-label={details}
+                aria-pressed={isSelected}
+              />
+            );
+          })}
 
           <span className="row-number">{row.rowNumber}</span>
         </div>
@@ -49,11 +64,12 @@ function App() {
   // Custom colors for the knitting chart
   const [colorA, setColorA] = useState('#4A7C59');
   const [colorB, setColorB] = useState('#FFFFFF');
-
+  const [selectedStitch, setSelectedStitch] = useState(null);
   const handleGenerate = async () => {
     setLoading(true);
     setError('');
     setResponse(null);
+    setSelectedStitch(null);
 
     try {
       const result = await fetch('http://localhost:8000/api/pattern', {
@@ -125,6 +141,8 @@ function App() {
                   stitchDetails={response.stitch_details}
                   colorA={colorA}
                   colorB={colorB}
+                  selectedStitch={selectedStitch}
+                  setSelectedStitch={setSelectedStitch}
                 />
               ) : response && !response.success ? (
                 <p role="alert">{response.instructions}</p>
@@ -136,6 +154,37 @@ function App() {
                 <p>Your generated chart will appear here.</p>
               )}
             </div>
+
+            {response?.success && Array.isArray(response.parsed_array) && (
+              <div className="stitch-details" aria-live="polite">
+                <h3>Stitch Details</h3>
+
+                {selectedStitch ? (
+                  <div className="stitch-details-grid">
+                    <p>
+                      <strong>Row:</strong> {selectedStitch.row}
+                    </p>
+                    <p>
+                      <strong>Stitch Position:</strong> {selectedStitch.position + 1}
+                    </p>
+                    <p>
+                      <strong>Instruction:</strong>{' '}
+                      {selectedStitch.stitch === 'knit'
+                        ? 'Knit (k1)'
+                        : selectedStitch.stitch === 'slip'
+                          ? 'Slip (sl1)'
+                          : 'Unknown'}
+                    </p>
+                    <p>
+                      <strong>Stitch Color:</strong> Color {selectedStitch.color}
+                    </p>
+                  </div>
+                ) : (
+                  <p>Select a stitch on the chart to view its details.</p>
+                )}
+              </div>
+            )}
+
             <div className="pattern-colors">
               <h3>Pattern Colors</h3>
 

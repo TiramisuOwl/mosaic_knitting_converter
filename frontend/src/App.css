@@ -182,7 +182,7 @@
 .pattern-chart {
   margin-top: 20px;
   margin-bottom: 20px;
-  overflow-x: auto;
+  padding: 44px 110px 8px;
 }
 
 .chart-row {
@@ -240,44 +240,80 @@
   background-color: #FFFEFA;
 }
 /* Interactive chart cells */
+
 .chart-cell {
+  appearance: none;
+  position: relative;
   padding: 0;
   border-radius: 0;
   cursor: pointer;
 }
 
 .chart-cell:hover {
-  box-shadow: inset 0 0 0 2px #666;
+  box-shadow: inset 0 0 0 2px var(--color-espresso);
+  z-index: 2;
 }
 
 .chart-cell.selected {
-  box-shadow: inset 0 0 0 2px #d89b28;
+  box-shadow: inset 0 0 0 3px #B58945;
 }
 
 .chart-cell:focus-visible {
-  outline: 2px solid #333;
+  outline: 2px solid var(--color-espresso);
   outline-offset: -2px;
+  z-index: 2;
 }
 
-/* Selected stitch information */
+/* Stitch hover tooltip */
+
+.chart-cell::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+
+  background-color: var(--color-espresso);
+  color: #FFFFFF;
+  padding: 8px 12px;
+  border-radius: 3px;
+
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.chart-cell:hover::after,
+.chart-cell:focus-visible::after {
+  visibility: visible;
+}
+/* Selected stitch details */
+
 .stitch-details {
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 16px;
+  margin-top: 24px;
   padding: 16px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  text-align: left;
+  background-color: #F9F6EF;
+  border: 1px solid #C6B9A6;
+  border-radius: 3px;
 }
 
 .stitch-details h3 {
-  margin: 0 0 8px;
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  margin: 0 0 12px;
 }
 
 .stitch-details p {
   margin: 4px 0;
+  font-size: 14px;
 }
 
-.stitch-details p::first-letter {
-  text-transform: uppercase;
+.stitch-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
 }
