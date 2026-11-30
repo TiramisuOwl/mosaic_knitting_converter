@@ -1,6 +1,7 @@
 
 import PatternChart from './PatternChart';
 import StitchDetails from './StitchDetails';
+import { exportChartPdf } from '../utils/exportChartPdf';
 
 export default function ChartPreview({
   response,
@@ -16,16 +17,42 @@ export default function ChartPreview({
   horizontalRepeats,
   verticalRepeats,
 }) {
+  const handleExportPdf = () => {
+    if (!hasChart) {
+      return;
+    }
+
+    exportChartPdf({
+      parsedArray: response.parsed_array,
+      stitchDetails: response.stitch_details,
+      colorA,
+      colorB,
+      horizontalRepeats,
+      verticalRepeats,
+    });
+  };
+
   return (
     <section className="workspace-panel preview-panel">
       <div className="chart-preview-header">
-        <h2>Chart Preview</h2>
+        <div className="chart-preview-title">
+          <h2>Chart Preview</h2>
 
-        {hasChart && (
-          <span className="chart-dimensions" aria-live="polite">
-            {chartWidth} stitches × {chartHeight} chart rows
-          </span>
-        )}
+          {hasChart && (
+            <span className="chart-dimensions" aria-live="polite">
+              {chartWidth} stitches × {chartHeight} chart rows
+            </span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="export-pdf-button"
+          onClick={handleExportPdf}
+          disabled={!hasChart || loading}
+        >
+          Export PDF
+        </button>
       </div>
 
       <div className="chart-placeholder">

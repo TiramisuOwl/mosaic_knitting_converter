@@ -125,10 +125,16 @@
 
 .chart-preview-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 12px 16px;
+}
+
+.chart-preview-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .chart-dimensions {
@@ -155,6 +161,32 @@
   font-size: 16px;
 }
 
+.export-pdf-button {
+  padding: 9px 16px;
+  background-color: #FFFEFA;
+  color: var(--color-espresso);
+  border: 1px solid #8E8073;
+  border-radius: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.export-pdf-button:hover:not(:disabled) {
+  background-color: #F9F6EF;
+  border-color: #4A7C59;
+}
+
+.export-pdf-button:focus-visible {
+  outline: 2px solid #4A7C59;
+  outline-offset: 2px;
+}
+
+.export-pdf-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
 /* ========================================
    Pattern Chart
