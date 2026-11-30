@@ -1,9 +1,10 @@
-
 import { useState } from 'react';
 import './App.css';
 import { formatChartData } from './utils/formatChartData';
-import { repeatChartData } from './utils/repeatChartData';
-
+import PatternEditor from './components/PatternEditor';
+import ChartPreview from './components/ChartPreview';
+import ChartSettings from './components/ChartSettings';
+import { DEFAULT_PALETTE } from './constants/colorPalettes';
 
 const MAX_REPEATS = 20;
 const MAX_CHART_CELLS = 10000;
@@ -19,74 +20,14 @@ function isValidRepeat(value) {
   );
 }
 
-// Display the parsed pattern as a visual knitting chart
-
-function PatternChart({
-  parsedArray,
-  stitchDetails,
-  colorA,
-  colorB,
-  selectedStitch,
-  setSelectedStitch,
-  horizontalRepeats,
-  verticalRepeats,
-}) {
-  const originalRows = formatChartData(parsedArray, { stitchDetails });
-  const rows = repeatChartData(
-    originalRows,
-    horizontalRepeats,
-    verticalRepeats
-  );
-
-  return (
-    <div className="pattern-chart">
-      {[...rows].reverse().map((row) => (
-        <div key={row.rowNumber} className="chart-row">
-          {[...row.squares].reverse().map((square) => {
-            const isSelected =
-              selectedStitch?.row === square.row &&
-              selectedStitch?.position === square.position;
-
-            const instruction =
-              square.stitch === 'knit'
-                ? 'Knit (k1)'
-                : square.stitch === 'slip'
-                  ? 'Slip (sl1)'
-                  : 'Unknown';
-
-            const details = `Row ${square.row}, Stitch ${square.position + 1}: ${instruction}`;
-
-            return (
-              <button
-                key={square.position}
-                type="button"
-                className={`chart-cell ${isSelected ? 'selected' : ''}`}
-                style={{
-                  backgroundColor: square.color === 'A' ? colorA : colorB,
-                }}
-                onClick={() => setSelectedStitch(square)}
-                data-tooltip={details}
-                aria-label={details}
-                aria-pressed={isSelected}
-              />
-            );
-          })}
-
-          <span className="row-number">{row.rowNumber}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function App() {
   const [patternInput, setPatternInput] = useState('');
   const [response, setResponse] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   // Custom colors for the knitting chart
-  const [colorA, setColorA] = useState('#4A7C59');
-  const [colorB, setColorB] = useState('#FFFFFF');
+  const [colorA, setColorA] = useState(DEFAULT_PALETTE.colorA);
+  const [colorB, setColorB] = useState(DEFAULT_PALETTE.colorB);
   const [selectedStitch, setSelectedStitch] = useState(null);
   const [horizontalRepeats, setHorizontalRepeats] = useState(1);
   const [verticalRepeats, setVerticalRepeats] = useState(1);
@@ -213,6 +154,7 @@ const handleRepeatChange = (value, direction) => {
     }
   };
 
+  
   return (
     <div className="app">
       <header className="app-header">
@@ -221,192 +163,43 @@ const handleRepeatChange = (value, direction) => {
 
       <main className="app-main">
         <div className="workspace">
-          <section className="workspace-panel">
-            <h2>Pattern Editor</h2>
+          <PatternEditor
+            patternInput={patternInput}
+            setPatternInput={setPatternInput}
+            handleGenerate={handleGenerate}
+            loading={loading}
+          />
 
-            <div className="pattern-input">
-              <label htmlFor="pattern-text">
-                Pattern Instructions
-              </label>
+          <ChartPreview
+            response={response}
+            error={error}
+            loading={loading}
+            hasChart={hasChart}
+            chartWidth={chartWidth}
+            chartHeight={chartHeight}
+            colorA={colorA}
+            colorB={colorB}
+            selectedStitch={selectedStitch}
+            setSelectedStitch={setSelectedStitch}
+            horizontalRepeats={horizontalRepeats}
+            verticalRepeats={verticalRepeats}
+          />
 
-              <textarea
-                id="pattern-text"
-                placeholder="Row 1: With Color A, k1, sl1, k1..."
-                value={patternInput}
-                onChange={(event) => setPatternInput(event.target.value)}
-                rows={12}
-              />
-            </div>
-            <button
-              type="button"
-              className="generate-button"
-              onClick={handleGenerate}
-              disabled={!patternInput.trim() || loading}
-            >
-              {loading ? 'Generating...' : 'Generate Chart'}
-            </button>
-          </section>
-
-          <section className="workspace-panel preview-panel">
-            <div className="chart-preview-header">
-              <h2>Chart Preview</h2>
-
-              {hasChart && (
-                <span className="chart-dimensions" aria-live="polite">
-                  {chartWidth} stitches × {chartHeight} chart rows
-                </span>
-              )}
-            </div>
-
-            <div className="chart-placeholder">
-              {error ? (
-                <p role="alert">{error}</p>
-              ) : response?.success && Array.isArray(response.parsed_array) ? (
-                <PatternChart
-                  parsedArray={response.parsed_array}
-                  stitchDetails={response.stitch_details}
-                  colorA={colorA}
-                  colorB={colorB}
-                  selectedStitch={selectedStitch}
-                  setSelectedStitch={setSelectedStitch}
-                  horizontalRepeats={horizontalRepeats}
-                  verticalRepeats={verticalRepeats}
-                />
-              ) : response && !response.success ? (
-                <p role="alert">{response.instructions}</p>
-              ) : response?.success ? (
-                <p>Chart data is not available.</p>
-              ) : loading ? (
-                <p>Generating chart...</p>
-              ) : (
-                <p>Your generated chart will appear here.</p>
-              )}
-            </div>
-
-            {response?.success && Array.isArray(response.parsed_array) && (
-              <div className="stitch-details" aria-live="polite">
-                <h3>Stitch Details</h3>
-
-                {selectedStitch ? (
-                  <div className="stitch-details-grid">
-                    <p>
-                      <strong>Row:</strong> {selectedStitch.row}
-                    </p>
-                    <p>
-                      <strong>Stitch Position:</strong> {selectedStitch.position + 1}
-                    </p>
-                    <p>
-                      <strong>Instruction:</strong>{' '}
-                      {selectedStitch.stitch === 'knit'
-                        ? 'Knit (k1)'
-                        : selectedStitch.stitch === 'slip'
-                          ? 'Slip (sl1)'
-                          : 'Unknown'}
-                    </p>
-                    <p>
-                      <strong>Stitch Color:</strong> Color {selectedStitch.color}
-                    </p>
-                  </div>
-                ) : (
-                  <p>Select a stitch on the chart to view its details.</p>
-                )}
-              </div>
-            )}
-
-            <div className="pattern-colors">
-              <h3>Pattern Colors</h3>
-
-              <div className="color-picker-group">
-                <label htmlFor="color-a">Color A</label>
-                <input
-                  id="color-a"
-                  type="color"
-                  value={colorA}
-                  onChange={(event) => setColorA(event.target.value)}
-                />
-
-                <label htmlFor="color-b">Color B</label>
-                <input
-                  id="color-b"
-                  type="color"
-                  value={colorB}
-                  onChange={(event) => setColorB(event.target.value)}
-                />
-              </div>
-            </div>
-            
-            <div className="pattern-repeats">
-              <h3>Pattern Repeats</h3>
-
-              <div className="repeat-input-group">
-                <div className="repeat-input">
-                  <label htmlFor="horizontal-repeats">
-                    Horizontal Repeats
-                  </label>
-
-                  <input
-                    id="horizontal-repeats"
-                    type="number"
-                    min="1"
-                    max={MAX_REPEATS}
-                    step="1"
-                    value={horizontalInput}
-                    disabled={!hasChart}
-                    aria-invalid={!horizontalValid}
-                    onChange={(event) =>
-                      handleRepeatChange(event.target.value, 'horizontal')
-                    }
-                  />
-
-                  {!horizontalValid && (
-                    <span className="repeat-error">
-                      Enter a whole number from 1 to {MAX_REPEATS}.
-                    </span>
-                  )}
-                </div>
-
-                <div className="repeat-input">
-                  <label htmlFor="vertical-repeats">
-                    Vertical Repeats
-                  </label>
-
-                  <input
-                    id="vertical-repeats"
-                    type="number"
-                    min="1"
-                    max={MAX_REPEATS}
-                    step="1"
-                    value={verticalInput}
-                    disabled={!hasChart}
-                    aria-invalid={!verticalValid}
-                    onChange={(event) =>
-                      handleRepeatChange(event.target.value, 'vertical')
-                    }
-                  />
-
-                  {!verticalValid && (
-                    <span className="repeat-error">
-                      Enter a whole number from 1 to {MAX_REPEATS}.
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {exceedsChartLimit && (
-                <p className="repeat-error" role="alert">
-                  Reduce the repeat counts. Repeated charts are limited
-                  to {MAX_CHART_CELLS.toLocaleString()} cells.
-                </p>
-              )}
-
-              {!hasChart && (
-                <p className="repeat-hint">
-                  Generate a chart to customize pattern repeats.
-                </p>
-              )}
-            </div>
-
-          </section>
+          <ChartSettings
+            colorA={colorA}
+            colorB={colorB}
+            setColorA={setColorA}
+            setColorB={setColorB}
+            horizontalInput={horizontalInput}
+            verticalInput={verticalInput}
+            horizontalValid={horizontalValid}
+            verticalValid={verticalValid}
+            hasChart={hasChart}
+            exceedsChartLimit={exceedsChartLimit}
+            handleRepeatChange={handleRepeatChange}
+            maxRepeats={MAX_REPEATS}
+            maxChartCells={MAX_CHART_CELLS}
+          />
         </div>
       </main>
     </div>
