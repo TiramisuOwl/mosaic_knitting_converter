@@ -52,6 +52,7 @@ def process_pattern(pattern: PatternRequest):
         "success": True,
         "instructions": validated_instructions,
         "parsed_array": parsed_result["parsed_array"],
-        "chart_string": parsed_result["chart_string"]
+        "chart_string": parsed_result["chart_string"],
+        "stitch_details": parsed_result["stitch_details"]
     }
 

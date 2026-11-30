@@ -239,3 +239,45 @@
   cursor: pointer;
   background-color: #FFFEFA;
 }
+/* Interactive chart cells */
+.chart-cell {
+  padding: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.chart-cell:hover {
+  box-shadow: inset 0 0 0 2px #666;
+}
+
+.chart-cell.selected {
+  box-shadow: inset 0 0 0 2px #d89b28;
+}
+
+.chart-cell:focus-visible {
+  outline: 2px solid #333;
+  outline-offset: -2px;
+}
+
+/* Selected stitch information */
+.stitch-details {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.stitch-details h3 {
+  margin: 0 0 8px;
+}
+
+.stitch-details p {
+  margin: 4px 0;
+}
+
+.stitch-details p::first-letter {
+  text-transform: uppercase;
+}

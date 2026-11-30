@@ -4,20 +4,33 @@ import './App.css';
 import { formatChartData } from './utils/formatChartData';
 
 // Display the parsed pattern as a visual knitting chart
-function PatternChart({ parsedArray, colorA, colorB }) {
-  const rows = formatChartData(parsedArray);
-
+function PatternChart({ parsedArray, stitchDetails, colorA, colorB }) {
+  const rows = formatChartData(parsedArray, { stitchDetails });
+  const [selectedStitch, setSelectedStitch] = useState(null);
   return (
     <div className="pattern-chart">
       {[...rows].reverse().map((row) => (
         <div key={row.rowNumber} className="chart-row">
-          {row.stitches.map((stitch, index) => (
-            <div
-              key={index}
-              className="chart-cell"
+          {row.squares.map((square) => (
+            <button
+              key={square.position}
+              type="button"
+              className={`chart-cell ${
+                selectedStitch?.row === square.row &&
+                selectedStitch?.position === square.position
+                  ? 'selected'
+                  : ''
+              }`}
               style={{
-                backgroundColor: stitch === '#' ? colorA : colorB,
+                backgroundColor: square.color === 'A' ? colorA : colorB,
               }}
+              onClick={() => setSelectedStitch(square)}
+              title={`Row ${square.row}, Stitch ${square.position + 1}: ${square.stitch}`}
+              aria-label={`Row ${square.row}, Stitch ${square.position + 1}: ${square.stitch}`}
+              aria-pressed={
+                selectedStitch?.row === square.row &&
+                selectedStitch?.position === square.position
+              }
             />
           ))}
 
@@ -109,6 +122,7 @@ function App() {
               ) : response?.success && Array.isArray(response.parsed_array) ? (
                 <PatternChart
                   parsedArray={response.parsed_array}
+                  stitchDetails={response.stitch_details}
                   colorA={colorA}
                   colorB={colorB}
                 />

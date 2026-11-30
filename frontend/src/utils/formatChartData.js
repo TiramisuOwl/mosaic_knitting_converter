@@ -1,15 +1,19 @@
-function mapTokenToCell(token, rowNumber, position) {
+
+function mapTokenToCell(token, rowNumber, position, stitch) {
   const isColorA = token === '#';
   return {
     row: rowNumber,
     position,
     color: isColorA ? 'A' : 'B',
     rawSymbol: token,
-    stitch: 'knit',
+    stitch,
   };
 }
 
-export function formatChartData(parsedArray, { ascendingRows = true } = {}) {
+export function formatChartData(
+  parsedArray,
+  { ascendingRows = true, stitchDetails = {} } = {}
+) {
   if (!Array.isArray(parsedArray) || parsedArray.length === 0) {
     return [];
   }
@@ -27,8 +31,15 @@ export function formatChartData(parsedArray, { ascendingRows = true } = {}) {
     } else if (typeof item === 'number') {
       const leftToRightTokens = [...currentTokens].reverse();
 
+      const rowStitches = stitchDetails[item] || [];
+
       const squares = leftToRightTokens.map((token, colIndex) =>
-        mapTokenToCell(token, item, colIndex)
+        mapTokenToCell(
+          token,
+          item,
+          colIndex,
+          rowStitches[colIndex] ?? 'unknown'
+        )
       );
 
       rows.push({
