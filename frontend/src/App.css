@@ -183,11 +183,16 @@
   margin-top: 20px;
   margin-bottom: 20px;
   padding: 44px 110px 8px;
+  max-width: 100%;
+  max-height: 500px;
+  min-width: 0;
+  overflow: auto;
 }
 
 .chart-row {
   display: flex;
   align-items: center;
+  width: max-content;
 }
 
 .row-number {
@@ -316,4 +321,86 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 16px;
+}
+/* Pattern repeat controls */
+
+.pattern-repeats {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #C6B9A6;
+}
+
+.pattern-repeats h3 {
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  margin-bottom: 16px;
+}
+
+.repeat-input-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.repeat-input {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.repeat-input label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.repeat-input input {
+  width: 100px;
+  padding: 8px 12px;
+  font-size: 16px;
+  background-color: #FFFEFA;
+  color: var(--color-espresso);
+  border: 1px solid #8E8073;
+  border-radius: 3px;
+}
+
+.repeat-input input:focus {
+  outline: 2px solid var(--color-sage);
+  outline-offset: 1px;
+}
+/* Repeat validation and chart dimensions */
+
+.repeat-input input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.repeat-input input[aria-invalid='true'] {
+  border-color: #A94442;
+}
+
+.repeat-error {
+  color: #A94442;
+  font-size: 13px;
+  max-width: 200px;
+}
+
+.repeat-hint {
+  color: #766B60;
+  font-size: 14px;
+  margin-top: 12px;
+}
+/* Chart preview heading and dimensions */
+
+.chart-preview-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.chart-dimensions {
+  color: #766B60;
+  font-size: 13px;
+  font-weight: 500;
 }
