@@ -18,13 +18,18 @@ def row_match(curr_row_var):
     """Processes row information (number, truncates knit patt)"""
     global knit_patt
     global symbol_chart_stack
-    if curr_row_num := re.search(r"\d+", curr_row_var.group()):
-        row_num = int(curr_row_num.group())
+    global curr_row_num
+    global stitch_details
+    if curr_row_num_match := re.search(r"\d+", curr_row_var.group()):
+        curr_row_num = int(curr_row_num_match.group())
         knit_patt = knit_patt[curr_row_var.end():]
     else:
         print("ERROR: No row number found, please check pattern and try again")
         knit_patt = ""
-    symbol_chart_stack.append(row_num)
+        return
+
+    symbol_chart_stack.append(curr_row_num)
+    stitch_details[curr_row_num] = []
 
 def side_match(curr_side_var, side_var):
     global knit_patt
@@ -33,6 +38,7 @@ def side_match(curr_side_var, side_var):
         knit_patt = knit_patt[curr_side_var.end():]
     else:
         symbol_chart_stack.pop()
+        stitch_details.pop(curr_row_num, None)
         if next_row := row.search(knit_patt):
             knit_patt = knit_patt[next_row.start():]
         else:
@@ -55,30 +61,35 @@ def knit_match(curr_stitch_var):
     """Process knit stitch information (color, num stitches, update stack, truncate knit_patt)"""
     global knit_patt
     global symbol_chart_stack
+    global stitch_details
+
     if knit_num := re.search(r"\d+", curr_stitch_var.group()):
         curr_knit_num = int(knit_num.group())
         for i in range(curr_knit_num):
             symbol_chart_stack.append(currcolor)
             symbol_chart_stack.append(" | ")
+            stitch_details[curr_row_num].append("knit")
         knit_patt = knit_patt[curr_stitch_var.end():]
     else:
         print("ERROR: No stitch count found for this stitch. Please check pattern and try again." +
-            "\nROW NUMBER: " + curr_row_num +
+            "\nROW NUMBER: " + str(curr_row_num) +
             "\nSTICH: " + curr_stitch_var.group())
         knit_patt = ""
 def slip_match(curr_stitch_var):
     """Process slip stitch information (color, num stitches, update stack, truncate knit_patt)"""
     global knit_patt
     global symbol_chart_stack
+    global stitch_details
     if slip_num := re.search(r"\d+", curr_stitch_var.group()):
         curr_slip_num = int(slip_num.group())
         for i in range(curr_slip_num):
             symbol_chart_stack.append(currcolor2)
             symbol_chart_stack.append(" | ")
+            stitch_details[curr_row_num].append("slip")
         knit_patt = knit_patt[curr_stitch_var.end():]
     else:
         print("ERROR: No stitch count found for this stitch. Please check pattern and try again." +
-            "\nROW NUMBER: " + curr_row_num +
+            "\nROW NUMBER: " + str(curr_row_num) +
             "\nSTICH: " +curr_stitch_var.group())
         knit_patt = ""
 
@@ -92,10 +103,12 @@ def parse_pattern(instructions):
     global knit_patt, knit_patt_original
     global symbol_chart_stack, color_A, color_B
     global currcolor, currcolor2, curr_row_num
+    global stitch_details
 
     knit_patt = instructions
     knit_patt_original = instructions
     symbol_chart_stack = []
+    stitch_details = {}
     color_A = "#"
     color_B = " "
     currcolor = color_A
@@ -142,5 +155,6 @@ def parse_pattern(instructions):
             row_length += 1
     return {
         "parsed_array": symbol_chart_stack,
-        "chart_string": symbol_chart
+        "chart_string": symbol_chart,
+        "stitch_details": stitch_details
     }
