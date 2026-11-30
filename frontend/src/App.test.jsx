@@ -210,4 +210,208 @@ describe('Pattern Editor', () => {
       mockFetch.mockRestore();
     }
   });
+  it('defaults repeat counts to one and disables them before generation', () => {
+  render(<App />);
+
+  const horizontal = screen.getByLabelText('Horizontal Repeats');
+  const vertical = screen.getByLabelText('Vertical Repeats');
+
+  expect(horizontal).toHaveValue(1);
+  expect(vertical).toHaveValue(1);
+
+  expect(horizontal).toBeDisabled();
+  expect(vertical).toBeDisabled();
+});
+it('updates chart dimensions when repeat counts change', async () => {
+  const user = userEvent.setup();
+
+  const mockFetch = vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        parsed_array: [
+          ' | ', ' ',
+          ' | ', ' ',
+          ' | ', '#',
+          1,
+        ],
+        stitch_details: {
+          1: ['knit', 'slip', 'slip'],
+        },
+      }),
+    });
+
+  try {
+    render(<App />);
+
+    await user.type(
+      screen.getByLabelText('Pattern Instructions'),
+      'Row 1: Using A, k1, sl2'
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Generate Chart' })
+    );
+
+    expect(
+      await screen.findByText('3 stitches × 1 chart rows')
+    ).toBeInTheDocument();
+
+    const horizontal = screen.getByLabelText('Horizontal Repeats');
+    const vertical = screen.getByLabelText('Vertical Repeats');
+
+    expect(horizontal).toBeEnabled();
+    expect(vertical).toBeEnabled();
+
+    await user.clear(horizontal);
+    await user.type(horizontal, '2');
+
+    await user.clear(vertical);
+    await user.type(vertical, '3');
+
+    expect(
+      screen.getByText('6 stitches × 3 chart rows')
+    ).toBeInTheDocument();
+
+    expect(
+      document.querySelectorAll('.chart-cell')
+    ).toHaveLength(18);
+  } finally {
+    mockFetch.mockRestore();
+  }
+});
+it('rejects repeat counts that exceed the chart cell limit', async () => {
+  const user = userEvent.setup();
+
+  const mockFetch = vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        success: true,
+        parsed_array: [
+          ...Array(30).fill('#'),
+          1,
+        ],
+        stitch_details: {
+          1: Array(30).fill('knit'),
+        },
+      }),
+    });
+
+  try {
+    render(<App />);
+
+    await user.type(
+      screen.getByLabelText('Pattern Instructions'),
+      'Row 1: Using A, k30'
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Generate Chart' })
+    );
+
+    await screen.findByText('30 stitches × 1 chart rows');
+
+    const horizontal = screen.getByLabelText('Horizontal Repeats');
+    const vertical = screen.getByLabelText('Vertical Repeats');
+
+    await user.clear(horizontal);
+    await user.type(horizontal, '20');
+
+    await user.clear(vertical);
+    await user.type(vertical, '20');
+
+    expect(
+      screen.getByRole('alert')
+    ).toHaveTextContent(
+      'Reduce the repeat counts. Repeated charts are limited to 10,000 cells.'
+    );
+
+    expect(
+      screen.getByText('600 stitches × 2 chart rows')
+    ).toBeInTheDocument();
+
+    expect(
+      document.querySelectorAll('.chart-cell')
+    ).toHaveLength(1200);
+  } finally {
+    mockFetch.mockRestore();
+  }
+});
+it('resets repeat counts when a new motif exceeds the chart limit', async () => {
+  const user = userEvent.setup();
+
+  const mockFetch = vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        parsed_array: ['#', 1],
+        stitch_details: {
+          1: ['knit'],
+        },
+      }),
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        success: true,
+        parsed_array: [
+          ...Array(30).fill('#'),
+          1,
+        ],
+        stitch_details: {
+          1: Array(30).fill('knit'),
+        },
+      }),
+    });
+
+  try {
+    render(<App />);
+
+    const patternInput = screen.getByLabelText('Pattern Instructions');
+
+    await user.type(patternInput, 'Row 1: Using A, k1');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Generate Chart' })
+    );
+
+    await screen.findByText('1 stitches × 1 chart rows');
+
+    const horizontal = screen.getByLabelText('Horizontal Repeats');
+    const vertical = screen.getByLabelText('Vertical Repeats');
+
+    await user.clear(horizontal);
+    await user.type(horizontal, '20');
+
+    await user.clear(vertical);
+    await user.type(vertical, '20');
+
+    expect(
+      screen.getByText('20 stitches × 20 chart rows')
+    ).toBeInTheDocument();
+
+    await user.clear(patternInput);
+    await user.type(patternInput, 'Row 1: Using A, k30');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Generate Chart' })
+    );
+
+    expect(
+      await screen.findByText('30 stitches × 1 chart rows')
+    ).toBeInTheDocument();
+
+    expect(horizontal).toHaveValue(1);
+    expect(vertical).toHaveValue(1);
+
+    expect(
+      document.querySelectorAll('.chart-cell')
+    ).toHaveLength(30);
+  } finally {
+    mockFetch.mockRestore();
+  }
+});
 });
