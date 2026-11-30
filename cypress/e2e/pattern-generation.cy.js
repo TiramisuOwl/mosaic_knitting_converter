@@ -236,4 +236,273 @@ it('preserves selected stitch details when pattern colors change', () => {
     .and('contain.text', 'Stitch Position: 1')
     .and('contain.text', 'Instruction: Knit (k1)');
 });
+it('defaults repeat counts to one and disables them before chart generation', () => {
+  cy.get('#horizontal-repeats')
+    .should('have.value', '1')
+    .and('be.disabled');
+
+  cy.get('#vertical-repeats')
+    .should('have.value', '1')
+    .and('be.disabled');
+
+  cy.get('#pattern-text')
+    .type('Row 1: Using A, k1, sl2');
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#horizontal-repeats')
+    .should('be.enabled');
+
+  cy.get('#vertical-repeats')
+    .should('be.enabled');
+
+  cy.get('.chart-cell')
+    .should('have.length', 3);
+});
+it('repeats the pattern horizontally', () => {
+  cy.get('#pattern-text')
+    .type('Row 1: Using A, k1, sl2');
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('3');
+
+  cy.get('.chart-row')
+    .should('have.length', 1);
+
+  cy.get('.chart-cell')
+    .should('have.length', 9);
+
+  cy.get('.chart-dimensions')
+    .should('contain.text', '9 stitches × 1 chart rows');
+});
+it('repeats the pattern vertically', () => {
+  cy.get('#pattern-text')
+    .type(
+      'Row 1: Using A, k1, sl2\n' +
+      'Row 3: Using B, k2, sl1'
+    );
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#vertical-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('.chart-row')
+    .should('have.length', 4);
+
+  cy.get('.chart-cell')
+    .should('have.length', 12);
+
+  cy.get('.row-number').then(($rows) => {
+    const rowNumbers = [...$rows].map(
+      (row) => row.textContent
+    );
+
+    expect(rowNumbers).to.deep.equal(['7', '5', '3', '1']);
+  });
+});
+it('repeats the pattern horizontally and vertically together', () => {
+  cy.get('#pattern-text')
+    .type(
+      'Row 1: Using A, k1, sl2\n' +
+      'Row 3: Using B, k2, sl1'
+    );
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('#vertical-repeats')
+    .clear()
+    .type('3');
+
+  cy.get('.chart-row')
+    .should('have.length', 6);
+
+  cy.get('.chart-row').each(($row) => {
+    cy.wrap($row)
+      .find('.chart-cell')
+      .should('have.length', 6);
+  });
+
+  cy.get('.chart-cell')
+    .should('have.length', 36);
+
+  cy.get('.chart-dimensions')
+    .should('contain.text', '6 stitches × 6 chart rows');
+});
+it('rejects invalid repeat counts without changing the chart', () => {
+  cy.get('#pattern-text')
+    .type('Row 1: Using A, k1, sl2');
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('.chart-cell')
+    .should('have.length', 6);
+
+  ['', '0', '-1'].forEach((value) => {
+    cy.get('#horizontal-repeats').clear();
+
+    if (value !== '') {
+      cy.get('#horizontal-repeats').type(value);
+    }
+
+    cy.get('#horizontal-repeats')
+      .should('have.attr', 'aria-invalid', 'true');
+
+    cy.get('.repeat-error')
+      .should('be.visible')
+      .and('contain.text', 'Enter a whole number');
+
+    cy.get('.chart-cell')
+      .should('have.length', 6);
+
+    cy.get('#horizontal-repeats')
+      .clear()
+      .type('2');
+  });
+});
+
+it('preserves the most recent valid repeat count while typing', () => {
+  cy.get('#pattern-text')
+    .type('Row 1: Using A, k1, sl2');
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('.chart-cell')
+    .should('have.length', 6);
+
+  // Typing 1.5 applies 1 before the input becomes invalid.
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('1.5');
+
+  cy.get('#horizontal-repeats')
+    .should('have.attr', 'aria-invalid', 'true');
+
+  cy.get('.repeat-error')
+    .should('be.visible');
+
+  cy.get('.chart-cell')
+    .should('have.length', 3);
+
+  // Typing 21 applies 2 before exceeding the maximum.
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('21');
+
+  cy.get('#horizontal-repeats')
+    .should('have.attr', 'aria-invalid', 'true');
+
+  cy.get('.repeat-error')
+    .should('be.visible');
+
+  cy.get('.chart-cell')
+    .should('have.length', 6);
+});
+it('restores the original motif when repeat counts return to one', () => {
+  cy.get('#pattern-text')
+    .type('Row 1: Using A, k1, sl2');
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('3');
+
+  cy.get('#vertical-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('.chart-cell')
+    .should('have.length', 18);
+
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('1');
+
+  cy.get('#vertical-repeats')
+    .clear()
+    .type('1');
+
+  cy.get('.chart-row')
+    .should('have.length', 1);
+
+  cy.get('.chart-cell')
+    .should('have.length', 3);
+});
+it('displays correct stitch details for repeated chart cells', () => {
+  cy.get('#pattern-text')
+    .type('Row 1: Using A, k1, sl2');
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('#vertical-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('.chart-row')
+    .first()
+    .find('.chart-cell')
+    .first()
+    .click();
+
+  cy.get('.stitch-details')
+    .should('contain.text', 'Row: 2')
+    .and('contain.text', 'Stitch Position: 6')
+    .and('contain.text', 'Instruction: Slip (sl1)')
+    .and('contain.text', 'Stitch Color: Color B');
+
+  cy.get('.chart-cell.selected')
+    .should('have.length', 1);
+});
+it('applies custom colors to every copy of the motif', () => {
+  cy.get('#pattern-text')
+    .type('Row 1: Using A, k1, sl2');
+
+  cy.contains('button', 'Generate Chart').click();
+
+  cy.get('#horizontal-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('#vertical-repeats')
+    .clear()
+    .type('2');
+
+  cy.get('#color-a')
+    .invoke('val', '#FF0000')
+    .trigger('input')
+    .trigger('change');
+
+  cy.get('.chart-row').each(($row) => {
+    cy.wrap($row)
+      .find('.chart-cell')
+      .eq(2)
+      .should('have.css', 'background-color', 'rgb(255, 0, 0)');
+
+    cy.wrap($row)
+      .find('.chart-cell')
+      .eq(5)
+      .should('have.css', 'background-color', 'rgb(255, 0, 0)');
+  });
+});
 });
