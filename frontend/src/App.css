@@ -569,3 +569,54 @@
     padding: 20px;
   }
 }
+/* Pattern Input Guide */
+
+.pattern-guide {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid #C6B9A6;
+  border-radius: 6px;
+  background-color: #F9F6EF;
+  color: var(--color-espresso);
+  font-size: 13px;
+}
+
+.pattern-guide summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pattern-guide-content {
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.pattern-guide-content p {
+  margin: 10px 0;
+}
+
+.pattern-guide-content dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 10px;
+  margin: 12px 0;
+}
+
+.pattern-guide-content dt {
+  font-family: monospace;
+  font-weight: 600;
+}
+
+.pattern-guide-content dd {
+  margin: 0;
+}
+
+.pattern-guide-content pre {
+  padding: 8px;
+  background-color: #FFFEFA;
+  border: 1px solid #C6B9A6;
+  border-radius: 4px;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
