@@ -34,19 +34,22 @@ def health():
 
 @app.post("/api/pattern")
 def process_pattern(pattern: PatternRequest):
-    # First, validate the knitting instructions
-    input_validator = input_validation(pattern.instructions)
-
     try:
+        # Validate and normalize the knitting instructions.
+        input_validator = input_validation(
+            pattern.instructions
+        )
+
         validated_instructions = input_validator.validate()
+
+        # Parse the validated instructions.
+        parsed_result = parse_pattern(validated_instructions)
+
     except ValueError as e:
         return {
             "success": False,
             "instructions": str(e)
         }
-
-    # Then, parse the validated instructions
-    parsed_result = parse_pattern(validated_instructions)
 
     return {
         "success": True,
@@ -55,4 +58,3 @@ def process_pattern(pattern: PatternRequest):
         "chart_string": parsed_result["chart_string"],
         "stitch_details": parsed_result["stitch_details"]
     }
-

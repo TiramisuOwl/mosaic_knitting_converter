@@ -3,12 +3,20 @@ import re
 #regex patterns
 #rows and stitches with row number and stitch counts
 row = re.compile(r"((row(s)?)( )?\d+(:)?)|((\d+((st |nd |rd |th )?(and |-|to )?))*(row(s)?))( )?(:)?", re.I)
-knit = re.compile(r"(k|kn|knit)( )?\d+", re.I)
-slip = re.compile(r"(sl|slst|sl st|slip|slipst|slip st|slipstitch|slip stitch)( )?\d+", re.I)
+knit = re.compile(
+    r"(k|kn|knit)\s*\d+", re.I
+)
+slip = re.compile(
+    r"(sl|slst|sl st|slip|slipst|slip st|"
+    r"slipstitch|slip stitch)\s*\d+", re.I
+)
 side_right = re.compile(r"\(?RS\)?", re.I)
 side_wrong = re.compile(r"\(?WS\)?", re.I)
 #determines chart
-color = re.compile(r"(with|use|using)( )?\w", re.I)
+color = re.compile(
+    r"(with|use|using)\s+(?:color\s+)?([AB12]|dominant|contrast)\b",
+    re.I
+)
 col_A = re.compile(r"a|1|dominant", re.I)
 #to deal with the rest of the written pattern
 whitespace = re.compile(r"\s")
@@ -45,12 +53,15 @@ def side_match(curr_side_var, side_var):
             knit_patt = ""
 
 def color_match(curr_color_var):
-    """Processes color information (current color, truncates knit_patt)"""
+    """Process the current working color."""
     global knit_patt
     global currcolor
     global currcolor2
+
     knit_patt = knit_patt[curr_color_var.end():]
-    if col_A.search(curr_color_var.group()):
+    designation = curr_color_var.group(2).lower()
+
+    if designation in ("a", "1", "dominant"):
         currcolor = color_A
         currcolor2 = color_B
     else:
@@ -136,9 +147,10 @@ def parse_pattern(instructions):
         elif curr_char := language.match(knit_patt):
             whitespace_language_match(curr_char)
         else:
-            print("No more matches founds. Printing final chart")
-            knit_patt = ""
-            break
+            raise ValueError(
+                f"Error on row {curr_row_num}: "
+                "Unexpected or unsupported instruction."
+            )
 
     row_length = 0
     symbol_chart = ""
