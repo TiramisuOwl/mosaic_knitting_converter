@@ -1,6 +1,7 @@
 
 import { formatChartData } from '../utils/formatChartData';
 import { repeatChartData } from '../utils/repeatChartData';
+import { useState, useEffect, useRef } from 'react';
 
 // Display the parsed pattern as a visual knitting chart
 export default function PatternChart({
@@ -19,10 +20,48 @@ export default function PatternChart({
     originalRows,
     horizontalRepeats,
     verticalRepeats
-  );
+    );
+    const chartRef = useRef(null);
+    const [availableWidth, setAvailableWidth] = useState(500);
+
+    useEffect(() => {
+    const container = chartRef.current;
+
+    if (!container || typeof ResizeObserver === 'undefined') {
+        return;
+    }
+
+    const observer = new ResizeObserver(([entry]) => {
+        setAvailableWidth(entry.contentRect.width);
+    });
+
+    observer.observe(container);
+
+    return () => observer.disconnect();
+    }, []);
+
+    const chartWidth = rows.reduce(
+    (max, row) => Math.max(max, row.squares.length),
+    0
+    );
+
+    const chartHeight = rows.length;
+
+    const cellSize = Math.max(
+    1,
+    Math.min(
+        35,
+        (availableWidth - 36) / Math.max(chartWidth, 1),
+        400 / Math.max(chartHeight, 1)
+    )
+    );
 
   return (
-    <div className="pattern-chart">
+    <div
+        className="pattern-chart"
+        ref={chartRef}
+        style={{ '--cell-size': `${cellSize}px` }}
+        >
       {[...rows].reverse().map((row) => (
         <div key={row.rowNumber} className="chart-row">
           {[...row.squares].reverse().map((square) => {

@@ -4,6 +4,7 @@ import { formatChartData } from './utils/formatChartData';
 import PatternEditor from './components/PatternEditor';
 import ChartPreview from './components/ChartPreview';
 import ChartSettings from './components/ChartSettings';
+import { DEFAULT_PALETTE } from './constants/colorPalettes';
 
 const MAX_REPEATS = 20;
 const MAX_CHART_CELLS = 10000;
@@ -25,8 +26,8 @@ function App() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   // Custom colors for the knitting chart
-  const [colorA, setColorA] = useState('#4A7C59');
-  const [colorB, setColorB] = useState('#FFFFFF');
+  const [colorA, setColorA] = useState(DEFAULT_PALETTE.colorA);
+  const [colorB, setColorB] = useState(DEFAULT_PALETTE.colorB);
   const [selectedStitch, setSelectedStitch] = useState(null);
   const [horizontalRepeats, setHorizontalRepeats] = useState(1);
   const [verticalRepeats, setVerticalRepeats] = useState(1);
