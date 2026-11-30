@@ -260,7 +260,8 @@
 
 .stitch-details {
   margin-top: 16px;
-  padding: 16px;
+  padding: 20px;
+  min-height: 140px;
   background-color: #F9F6EF;
   border: 1px solid #C6B9A6;
   border-radius: 5px;
@@ -268,21 +269,22 @@
 
 .stitch-details h3 {
   font-family: 'Fraunces', serif;
-  font-size: 20px;
-  margin: 0 0 12px;
+  font-size: 23px;
+  font-weight: 600;
+  margin: 0 0 16px;
 }
 
 .stitch-details p {
-  margin: 4px 0;
-  font-size: 14px;
+  margin: 6px 0;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .stitch-details-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
+  gap: 12px 20px;
 }
-
 
 
 /* ========================================
