@@ -1,18 +1,109 @@
-
 import { useState } from 'react';
 import './App.css';
+import { formatChartData } from './utils/formatChartData';
+import PatternEditor from './components/PatternEditor';
+import ChartPreview from './components/ChartPreview';
+import ChartSettings from './components/ChartSettings';
+import { DEFAULT_PALETTE } from './constants/colorPalettes';
+
+const MAX_REPEATS = 20;
+const MAX_CHART_CELLS = 10000;
+
+function isValidRepeat(value) {
+  const count = Number(value);
+
+  return (
+    value.trim() !== '' &&
+    Number.isSafeInteger(count) &&
+    count >= 1 &&
+    count <= MAX_REPEATS
+  );
+}
 
 function App() {
   const [patternInput, setPatternInput] = useState('');
   const [response, setResponse] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // Custom colors for the knitting chart
+  const [colorA, setColorA] = useState(DEFAULT_PALETTE.colorA);
+  const [colorB, setColorB] = useState(DEFAULT_PALETTE.colorB);
+  const [selectedStitch, setSelectedStitch] = useState(null);
+  const [horizontalRepeats, setHorizontalRepeats] = useState(1);
+  const [verticalRepeats, setVerticalRepeats] = useState(1);
+  const [horizontalInput, setHorizontalInput] = useState('1');
+  const [verticalInput, setVerticalInput] = useState('1');
+  const originalRows = response?.success
+  ? formatChartData(response.parsed_array, {
+      stitchDetails: response.stitch_details,
+    })
+  : [];
 
+const originalHeight = originalRows.length;
+
+const originalWidth = originalRows.reduce(
+  (max, row) => Math.max(max, row.squares.length),
+  0
+);
+
+const originalCellCount = originalRows.reduce(
+  (total, row) => total + row.squares.length,
+  0
+);
+
+const hasChart = originalCellCount > 0;
+
+const chartWidth = originalWidth * horizontalRepeats;
+const chartHeight = originalHeight * verticalRepeats;
+
+const horizontalValid = isValidRepeat(horizontalInput);
+const verticalValid = isValidRepeat(verticalInput);
+
+const exceedsChartLimit =
+  horizontalValid &&
+  verticalValid &&
+  originalCellCount *
+    Number(horizontalInput) *
+    Number(verticalInput) > MAX_CHART_CELLS;
+
+  
+const handleRepeatChange = (value, direction) => {
+  const nextHorizontal =
+    direction === 'horizontal' ? value : horizontalInput;
+
+  const nextVertical =
+    direction === 'vertical' ? value : verticalInput;
+
+  setHorizontalInput(nextHorizontal);
+  setVerticalInput(nextVertical);
+
+  if (
+    !isValidRepeat(nextHorizontal) ||
+    !isValidRepeat(nextVertical)
+  ) {
+    return;
+  }
+
+  const horizontal = Number(nextHorizontal);
+  const vertical = Number(nextVertical);
+
+  if (
+    originalCellCount * horizontal * vertical >
+    MAX_CHART_CELLS
+  ) {
+    return;
+  }
+
+  setHorizontalRepeats(horizontal);
+  setVerticalRepeats(vertical);
+  setSelectedStitch(null);
+};
 
   const handleGenerate = async () => {
     setLoading(true);
     setError('');
     setResponse(null);
+    setSelectedStitch(null);
 
     try {
       const result = await fetch('http://localhost:8000/api/pattern', {
@@ -30,8 +121,32 @@ function App() {
       }
 
       const data = await result.json();
-      setResponse(data);
 
+      if (data.success && Array.isArray(data.parsed_array)) {
+        const newRows = formatChartData(data.parsed_array, {
+          stitchDetails: data.stitch_details,
+        });
+
+        const newCellCount = newRows.reduce(
+          (total, row) => total + row.squares.length,
+          0
+        );
+
+        if (
+          newCellCount * horizontalRepeats * verticalRepeats >
+          MAX_CHART_CELLS
+        ) {
+          setHorizontalRepeats(1);
+          setVerticalRepeats(1);
+          setHorizontalInput('1');
+          setVerticalInput('1');
+        } else {
+          setHorizontalInput(String(horizontalRepeats));
+          setVerticalInput(String(verticalRepeats));
+        }
+      }
+
+      setResponse(data);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -39,6 +154,7 @@ function App() {
     }
   };
 
+  
   return (
     <div className="app">
       <header className="app-header">
@@ -47,56 +163,43 @@ function App() {
 
       <main className="app-main">
         <div className="workspace">
-          <section className="workspace-panel">
-            <h2>Pattern Editor</h2>
+          <PatternEditor
+            patternInput={patternInput}
+            setPatternInput={setPatternInput}
+            handleGenerate={handleGenerate}
+            loading={loading}
+          />
 
-            <div className="pattern-input">
-              <label htmlFor="pattern-text">
-                Pattern Instructions
-              </label>
+          <ChartPreview
+            response={response}
+            error={error}
+            loading={loading}
+            hasChart={hasChart}
+            chartWidth={chartWidth}
+            chartHeight={chartHeight}
+            colorA={colorA}
+            colorB={colorB}
+            selectedStitch={selectedStitch}
+            setSelectedStitch={setSelectedStitch}
+            horizontalRepeats={horizontalRepeats}
+            verticalRepeats={verticalRepeats}
+          />
 
-              <textarea
-                id="pattern-text"
-                placeholder="Row 1: With Color A, k1, sl1, k1..."
-                value={patternInput}
-                onChange={(event) => setPatternInput(event.target.value)}
-                rows={12}
-              />
-            </div>
-
-            <button
-              type="button"
-              className="generate-button"
-              onClick={handleGenerate}
-              disabled={!patternInput.trim() || loading}
-            >
-              {loading ? 'Generating...' : 'Generate Chart'}
-            </button>
-          </section>
-
-          <section className="workspace-panel preview-panel">
-            <h2>Chart Preview</h2>
-
-            
-            <div className="chart-placeholder">
-              {error && <p role="alert">{error}</p>}
-
-              {response && response.success ? (
-                <div>
-                  <p>Pattern received successfully!</p>
-                  <pre>{response.instructions}</pre>
-                </div>
-              ) : response && !response.success ? (
-                <div>
-                  <p>Failed to generate chart!</p>
-                  <pre>{response.instructions}</pre>
-                </div>
-              ) : (
-                !error && <p>Your generated chart will appear here.</p>
-              )}
-            </div>
-
-          </section>
+          <ChartSettings
+            colorA={colorA}
+            colorB={colorB}
+            setColorA={setColorA}
+            setColorB={setColorB}
+            horizontalInput={horizontalInput}
+            verticalInput={verticalInput}
+            horizontalValid={horizontalValid}
+            verticalValid={verticalValid}
+            hasChart={hasChart}
+            exceedsChartLimit={exceedsChartLimit}
+            handleRepeatChange={handleRepeatChange}
+            maxRepeats={MAX_REPEATS}
+            maxChartCells={MAX_CHART_CELLS}
+          />
         </div>
       </main>
     </div>
